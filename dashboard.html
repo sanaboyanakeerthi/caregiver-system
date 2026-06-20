@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - Caregiver System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .header {
+            background: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header h1 {
+            color: #333;
+        }
+        
+        .logout-btn {
+            background: #667eea;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .tab {
+            padding: 15px 30px;
+            background: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        .section {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .section h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: bold;
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        .form-group textarea {
+            height: 80px;
+        }
+        
+        .btn {
+            background: #667eea;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        
+        .token-card {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            border-left: 5px solid #667eea;
+        }
+        
+        .priority-high {
+            border-left-color: red;
+        }
+        
+        .priority-medium {
+            border-left-color: orange;
+        }
+        
+        .priority-low {
+            border-left-color: green;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            background: #667eea;
+            color: white;
+            border-radius: 3px;
+            font-size: 12px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Student Dashboard</h1>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+    
+    <div class="container">
+        <div class="tabs">
+            <button class="tab active" onclick="showSection('create')">Create Token</button>
+            <button class="tab" onclick="showSection('view')">View My Tokens</button>
+        </div>
+        
+        <div id="create-section" class="section">
+            <h2>Create New Token Request</h2>
+            
+            <div class="form-group">
+                <label>Priority</label>
+                <select id="priority">
+                    <option value="High">High</option>
+                    <option value="Medium">Medium</option>
+                    <option value="Low">Low</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Concern (50-100 words)</label>
+                <textarea id="concern" placeholder="Describe your concern..."></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>Preferred Date</label>
+                <input type="date" id="preferred_date">
+            </div>
+            
+            <div class="form-group">
+                <label>Preferred Time</label>
+                <input type="time" id="preferred_time">
+            </div>
+            
+            <div class="form-group">
+                <label>Alternative Date</label>
+                <input type="date" id="alternative_date">
+            </div>
+            
+            <div class="form-group">
+                <label>Alternative Time</label>
+                <input type="time" id="alternative_time">
+            </div>
+            
+            <div class="form-group">
+                <label>Other Points</label>
+                <textarea id="other_points" placeholder="Any additional information..."></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>Medical History</label>
+                <textarea id="history" placeholder="Previous medical history..."></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>Current Symptoms</label>
+                <textarea id="symptoms" placeholder="Current symptoms..."></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>Current Medication</label>
+                <textarea id="medication" placeholder="Any medications..."></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="confidentiality"> Keep Confidential
+                </label>
+            </div>
+            
+            <button class="btn" onclick="createToken()">Create Token</button>
+        </div>
+        
+        <div id="view-section" class="section hidden">
+            <h2>My Token Requests</h2>
+            <div id="tokens-list"></div>
+        </div>
+    </div>
+    
+    <script>
+        let user = null;
+        
+        // Load user data
+        user = localStorage.getItem('user');
+        if (!user) {
+            window.location.href = '/';
+        } else {
+            user = JSON.parse(user);
+        }
+        
+        function showSection(section) {
+            document.getElementById('create-section').classList.toggle('hidden', section !== 'create');
+            document.getElementById('view-section').classList.toggle('hidden', section !== 'view');
+            document.querySelectorAll('.tab').forEach((tab, i) => {
+                tab.classList.toggle('active', i === (section === 'create' ? 0 : 1));
+            });
+            
+            if (section === 'view') {
+                loadTokens();
+            }
+        }
+        
+        function createToken() {
+            const tokenData = {
+                student_id: user.user_id,
+                priority: document.getElementById('priority').value,
+                concern: document.getElementById('concern').value,
+                preferred_date: document.getElementById('preferred_date').value,
+                preferred_time: document.getElementById('preferred_time').value,
+                alternative_date: document.getElementById('alternative_date').value,
+                alternative_time: document.getElementById('alternative_time').value,
+                other_points: document.getElementById('other_points').value,
+                history: document.getElementById('history').value,
+                symptoms: document.getElementById('symptoms').value,
+                medication: document.getElementById('medication').value,
+                confidentiality: document.getElementById('confidentiality').checked
+            };
+            
+            fetch('http://localhost:5000/create-token', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(tokenData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.message) {
+                    alert('Token created successfully!');
+                    showSection('view');
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            });
+        }
+        
+        function loadTokens() {
+            fetch(`http://localhost:5000/get-tokens?role=student&user_id=${user.user_id}`)
+                .then(response => response.json())
+                .then(data => {
+                    const tokensList = document.getElementById('tokens-list');
+                    tokensList.innerHTML = '';
+                    
+                    if (data.tokens.length === 0) {
+                        tokensList.innerHTML = '<p>No tokens yet. Create one!</p>';
+                        return;
+                    }
+                    
+                    data.tokens.forEach(token => {
+                        const card = document.createElement('div');
+                        card.className = `token-card priority-${token.priority.toLowerCase()}`;
+                        card.innerHTML = `
+                            <h3>Token #${token.id} - ${token.priority}</h3>
+                            <p>${token.concern}</p>
+                            <p><strong>Status:</strong> <span class="status">${token.status}</span></p>
+                            <p><strong>Preferred:</strong> ${token.preferred_date} at ${token.preferred_time}</p>
+                            ${token.symptoms ? `<p><strong>Symptoms:</strong> ${token.symptoms}</p>` : ''}
+                            ${token.medication ? `<p><strong>Medication:</strong> ${token.medication}</p>` : ''}
+                        `;
+                        tokensList.appendChild(card);
+                    });
+                });
+        }
+        
+        function logout() {
+            localStorage.removeItem('user');
+            window.location.href = '/';
+        }
+        
+        // Load tokens on page load
+        loadTokens();
+    </script> 
+</body>
+</html>

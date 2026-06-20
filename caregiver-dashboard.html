@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caregiver Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .header {
+            background: white; padding: 20px; display: flex; justify-content: space-between; align-items: center;
+        }
+        .header h1 { color: #333; }
+        .logout-btn {
+            background: #667eea; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer;
+        }
+        .container { max-width: 1200px; margin: 30px auto; padding: 20px; }
+        .section {
+            background: white; padding: 30px; border-radius: 10px; margin-bottom: 20px;
+        }
+        .section h2 { margin-bottom: 20px; color: #333; }
+        .token-card {
+            background: #f5f5f5; padding: 20px; border-radius: 5px; margin-bottom: 15px; border-left: 5px solid #667eea;
+        }
+        .priority-high { border-left-color: red; }
+        .priority-medium { border-left-color: orange; }
+        .priority-low { border-left-color: green; }
+        .status { display: inline-block; padding: 5px 10px; background: #667eea; color: white; border-radius: 3px; font-size: 12px; }
+        .actions { display: flex; gap: 10px; margin-top: 15px; }
+        .btn { padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .btn-accept { background: #28a745; color: white; }
+        .btn-decline { background: #dc3545; color: white; }
+        .btn-hold { background: #ffc107; color: black; }
+        .btn-notes { background: #667eea; color: white; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Caregiver Dashboard</h1>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+    
+    <div class="container">
+        <div class="section">
+            <h2>Pending Token Requests</h2>
+            <div id="tokens-list"></div>
+        </div>
+    </div>
+    
+    <script>
+        let user = localStorage.getItem('user');
+        if (!user) {
+            window.location.href = '/';
+        } else {
+            user = JSON.parse(user);
+            if (user.role !== 'caregiver') {
+                window.location.href = '/';
+            }
+        }
+        
+        function loadTokens() {
+            fetch(`http://localhost:5000/get-tokens?role=caregiver&user_id=${user.user_id}`)
+                .then(response => response.json())
+                .then(data => {
+                    const tokensList = document.getElementById('tokens-list');
+                    tokensList.innerHTML = '';
+                    
+                    if (data.tokens.length === 0) {
+                        tokensList.innerHTML = '<p>No pending tokens.</p>';
+                        return;
+                    }
+                    
+                    data.tokens.forEach(token => {
+                        const card = document.createElement('div');
+                        card.className = `token-card priority-${token.priority.toLowerCase()}`;
+                        card.innerHTML = `
+                            <h3>Token #${token.id} - ${token.priority} <span class="status">${token.status}</span></h3>
+                            <p><strong>Student ID:</strong> ${token.student_id}</p>
+                            <p><strong>Concern:</strong> ${token.concern}</p>
+                            ${token.symptoms ? `<p><strong>Symptoms:</strong> ${token.symptoms}</p>` : ''}
+                            ${token.preferred_date ? `<p><strong>Preferred:</strong> ${token.preferred_date} at ${token.preferred_time}</p>` : ''}
+                            <div class="actions">
+                                ${token.status === 'Pending' ? `
+                                    <button class="btn btn-accept" onclick="updateStatus(${token.id}, 'Accepted')">Accept</button>
+                                    <button class="btn btn-decline" onclick="updateStatus(${token.id}, 'Declined')">Decline</button>
+                                    <button class="btn btn-hold" onclick="updateStatus(${token.id}, 'Hold')">Hold</button>
+                                ` : ''}
+                                <button class="btn btn-notes" onclick="alert('Notes feature coming soon!')">Add Notes</button>
+                            </div>
+                        `;
+                        tokensList.appendChild(card);
+                    });
+                });
+        }
+        
+        function updateStatus(tokenId, status) {
+            const data = { token_id: tokenId, caregiver_id: user.user_id, status: status };
+            fetch('http://localhost:5000/update-token-status', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(data => {
+                alert(data.message);
+                loadTokens();
+            });
+        }
+        
+        function logout() {
+            localStorage.removeItem('user');
+            window.location.href = '/';
+        }
+        
+        loadTokens();
+    </script>
+</body>
+</html>
