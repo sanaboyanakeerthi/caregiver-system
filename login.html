@@ -12,19 +12,24 @@
             display: flex; justify-content: center; align-items: center; height: 100vh;
         }
         .login-container {
-            background: white; padding: 40px; border-radius: 10px; width: 400px;
+            background: white; padding: 40px; border-radius: 10px; width: 380px;
             box-shadow: 0 15px 30px rgba(0,0,0,0.2);
         }
         h1 { text-align: center; color: #333; margin-bottom: 20px; }
-        .form-group { margin-bottom: 20px; }
+        .form-group { margin-bottom: 18px; }
         label { display: block; margin-bottom: 8px; color: #555; font-weight: bold; }
-        input { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 5px; font-size: 14px; }
+        input {
+            width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: 5px; font-size: 14px;
+        }
         input:focus { outline: none; border-color: #667eea; }
-        button { width: 100%; padding: 14px; background: #667eea; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; font-weight: bold; }
+        button {
+            width: 100%; padding: 14px; background: #667eea; color: white;
+            border: none; border-radius: 5px; font-size: 16px; cursor: pointer;
+            font-weight: bold; margin-top: 10px;
+        }
         button:hover { background: #5568d3; }
         .error { color: red; text-align: center; margin-top: 15px; display: none; }
-        .role-select { display: flex; gap: 20px; margin-bottom: 20px; }
-        .role-label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+        .success { color: green; text-align: center; margin-top: 15px; display: none; }
         .register-link { text-align: center; margin-top: 20px; }
         .register-link a { color: #667eea; cursor: pointer; text-decoration: none; }
         .register-link a:hover { text-decoration: underline; }
@@ -33,53 +38,83 @@
 <body>
     <div class="login-container">
         <h1>Login</h1>
+
         <div class="form-group">
             <label>Username</label>
             <input type="text" id="username" placeholder="Enter username">
         </div>
+
         <div class="form-group">
             <label>Password</label>
             <input type="password" id="password" placeholder="Enter password">
         </div>
-        <div class="role-select">
-            <label class="role-label"><input type="radio" name="role" value="student" checked> Student</label>
-            <label class="role-label"><input type="radio" name="role" value="caregiver"> Caregiver</label>
-        </div>
+
         <button onclick="login()">Login</button>
         <div class="error" id="error"></div>
+        <div class="success" id="success"></div>
         <div class="register-link">
-            <a onclick="goToRegister()">Register here (new user)</a>
+            <a onclick="goToRegister()">New student? Register here</a>
         </div>
     </div>
+
     <script>
         function login() {
-            const username = document.getElementById('username').value;
+            const username = document.getElementById('username').value.trim();
             const password = document.getElementById('password').value;
-            if (!username || !password) { showError('Please enter username and password'); return; }
-            const data = { username, password };
+
+            if (!username || !password) {
+                showError('Username and password are required');
+                return;
+            }
+
             fetch('http://localhost:5000/login', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
             })
-            .then(response => response.json())
+            .then(r => r.json())
             .then(data => {
-                if (data.error) { showError(data.error); }
-                else {
-                    localStorage.setItem('user', JSON.stringify(data));
-                    alert('Login successful!');
-                    if (data.role === 'student') {
-                        window.location.href = '/dashboard';
-                    } else {
-                        window.location.href = '/caregiver-dashboard';
-                    }
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    showSuccess('Login successful!');
+                    localStorage.setItem('user', JSON.stringify({
+                        user_id: data.user_id,
+                        username: data.username,
+                        role: data.role,
+                        full_name: data.full_name
+                    }));
+                    setTimeout(() => {
+                        if (data.role === 'caregiver') {
+                            window.location.href = '/caregiver-dashboard';
+                        } else {
+                            window.location.href = '/dashboard';
+                        }
+                    }, 1000);
                 }
             })
-            .catch(error => { showError('Server error. Please try again.'); });
+            .catch(() => showError('Server error. Please try again.'));
         }
+
         function showError(message) {
-            const errorDiv = document.getElementById('error');
-            errorDiv.textContent = message; errorDiv.style.display = 'block';
+            const e = document.getElementById('error');
+            const s = document.getElementById('success');
+            e.textContent = message;
+            e.style.display = 'block';
+            s.style.display = 'none';
         }
-        function goToRegister() { window.location.href = '/register'; }
+
+        function showSuccess(message) {
+            const e = document.getElementById('error');
+            const s = document.getElementById('success');
+            s.textContent = message;
+            s.style.display = 'block';
+            e.style.display = 'none';
+        }
+
+        function goToRegister() {
+            window.location.href = '/register';
+        }
     </script>
 </body>
 </html>
